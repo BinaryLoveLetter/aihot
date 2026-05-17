@@ -1,4 +1,4 @@
-import { Flame, Search, Settings, Bell, Newspaper, Menu, X, Sparkles, Calendar, Bot, Info, FileText, MessageSquare, Send } from 'lucide-react';
+import { Flame, Search, Bell, Newspaper, Menu, X, Sparkles, Calendar, Bot, Info, FileText, MessageSquare, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
@@ -112,13 +112,6 @@ export const Header = () => {
               >
                 <Bell className="w-5 h-5" />
               </button>
-              <button
-                onClick={() => handleNavigate('/settings')}
-                className="p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800 transition-colors"
-                title="设置"
-              >
-                <Settings className="w-5 h-5" />
-              </button>
             </div>
           </div>
 
@@ -199,13 +192,6 @@ export const Header = () => {
                   title="通知历史"
                 >
                   <Bell className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => handleNavigate('/settings')}
-                  className="p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800 transition-colors"
-                  title="设置"
-                >
-                  <Settings className="w-5 h-5" />
                 </button>
               </div>
             </div>

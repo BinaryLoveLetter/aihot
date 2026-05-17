@@ -16,6 +16,12 @@ dist-ssr
 !.env.example
 !.env.local.example
 
+# Runtime data files (generated at runtime, never commit)
+data/*.json
+data/*.db
+data/*.sqlite
+!data/.gitkeep
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

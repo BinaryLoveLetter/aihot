@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useHotspotStore } from '../store/hotspot';
 import { ArrowLeft, Bell, Globe, MessageCircle, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { UserSettings } from '../types';
 
 export const SettingsPage = () => {
@@ -11,6 +11,7 @@ export const SettingsPage = () => {
   const [wechatTestResult, setWechatTestResult] = useState<'success' | 'error' | null>(null);
   const [pushTestLoading, setPushTestLoading] = useState(false);
   const [wechatTestLoading, setWechatTestLoading] = useState(false);
+  const isAdminView = import.meta.env.DEV || import.meta.env.VITE_ENABLE_ADMIN_SETTINGS === 'true';
 
   useEffect(() => {
     fetchSettings();
@@ -30,6 +31,10 @@ export const SettingsPage = () => {
         </div>
       </div>
     );
+  }
+
+  if (!isAdminView) {
+    return <Navigate to="/" replace />;
   }
 
   const handleSave = async () => {
@@ -161,17 +166,20 @@ export const SettingsPage = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleTestPush}
-              disabled={pushTestLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`w-4 h-4 ${pushTestLoading ? 'animate-spin' : ''}`} />
-              测试推送
-            </button>
+            {isAdminView && (
+              <button
+                onClick={handleTestPush}
+                disabled={pushTestLoading}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${pushTestLoading ? 'animate-spin' : ''}`} />
+                测试推送
+              </button>
+            )}
           </div>
         </div>
 
+        {isAdminView && (
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
@@ -240,6 +248,7 @@ export const SettingsPage = () => {
             </div>
           </div>
         </div>
+        )}
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
           <div className="flex items-center gap-3 mb-4">

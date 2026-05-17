@@ -9,6 +9,7 @@ import { formatTime } from '../utils/formatters';
 export const NotificationsPage = () => {
   const navigate = useNavigate();
   const { notifications, fetchNotifications, isLoading } = useHotspotStore();
+  const isAdminView = import.meta.env.DEV || import.meta.env.VITE_ENABLE_ADMIN_SETTINGS === 'true';
 
   useEffect(() => {
     fetchNotifications();
@@ -50,7 +51,7 @@ export const NotificationsPage = () => {
             <p className="text-gray-500 dark:text-gray-400 mb-4">您还没有收到任何推送通知</p>
             <button
               onClick={() => navigate('/settings')}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className={`${isAdminView ? 'inline-flex' : 'hidden'} px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors`}
             >
               去设置推送
             </button>

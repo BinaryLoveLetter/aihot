@@ -5,19 +5,32 @@ import { validatePagination } from '../middleware/validator.js';
 
 const router = express.Router();
 
+function requireRefreshAuth(req, res, next) {
+  const secret = process.env.REFRESH_SECRET;
+  if (!secret) {
+    return next();
+  }
+  const auth = req.headers.authorization;
+  if (!auth || auth !== `Bearer ${secret}`) {
+    return res.status(401).json({ error: '未授权，需要有效的 REFRESH_SECRET' });
+  }
+  next();
+}
+
 router.get('/', validatePagination, async (req, res) => {
   try {
     const { category, page = 1, limit = 20, timeRange } = req.query;
     const offset = (page - 1) * limit;
 
     const timeFilter = parseTimeRange(timeRange);
-    
+
     const rows = await hotspotRepository.getAll(category, parseInt(limit), offset, timeFilter);
+    const total = await hotspotRepository.count(category, timeFilter);
     const lastUpdate = await hotspotRepository.getLastUpdate();
 
     res.json({
       data: rows,
-      total: rows.length,
+      total,
       page: parseInt(page),
       lastUpdate
     });
@@ -47,9 +60,17 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', requireRefreshAuth, async (req, res) => {
   try {
-    const hotspots = await refreshHotspots();
+    const { priority, concurrency } = req.body;
+    const opts = {};
+    if (priority === 1 || priority === 2 || priority === 3 || priority === 'all') {
+      opts.priority = priority;
+    }
+    if (typeof concurrency === 'number' && concurrency >= 1 && concurrency <= 10) {
+      opts.concurrency = concurrency;
+    }
+    const hotspots = await refreshHotspots(opts);
     res.json({ success: true, data: hotspots });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -58,10 +79,10 @@ router.post('/refresh', async (req, res) => {
 
 function parseTimeRange(timeRange) {
   if (!timeRange) return null;
-  
+
   const now = new Date();
   let startTime;
-  
+
   switch (timeRange) {
     case 'today':
       startTime = new Date(now.setHours(0, 0, 0, 0)).toISOString();
@@ -80,7 +101,7 @@ function parseTimeRange(timeRange) {
     default:
       return null;
   }
-  
+
   return startTime;
 }
 

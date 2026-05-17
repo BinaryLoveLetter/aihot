@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Settings, Bell, BookOpen, Github, Newspaper, Home, HelpCircle, X } from 'lucide-react';
+import { Search, Bell, BookOpen, Github, Newspaper, Home, HelpCircle, X } from 'lucide-react';
 import { useHotspotStore } from '../store/hotspot';
 
 interface Shortcut {
@@ -68,10 +68,6 @@ export const KeyboardShortcuts = () => {
           e.preventDefault();
           refreshHotspots();
           break;
-        case 's':
-          e.preventDefault();
-          navigate('/settings');
-          break;
         case 'n':
           e.preventDefault();
           navigate('/notifications');
@@ -123,11 +119,6 @@ export const KeyboardShortcuts = () => {
       keys: ['R'],
       description: '刷新数据',
       icon: null
-    },
-    {
-      keys: ['S'],
-      description: '打开设置',
-      icon: <Settings className="w-4 h-4" />
     },
     {
       keys: ['N'],

@@ -167,9 +167,20 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
   refreshHotspots: async () => {
     set({ isLoading: true, error: null });
     try {
-      await hotspotsApi.refresh();
+      try {
+        await hotspotsApi.refresh({ priority: 1, concurrency: 4 });
+      } catch (refreshErr) {
+        const statusCode = typeof refreshErr === 'object' && refreshErr && 'statusCode' in refreshErr
+          ? (refreshErr as { statusCode?: number }).statusCode
+          : undefined;
+        if (statusCode !== 401 && statusCode !== 403) {
+          throw refreshErr;
+        }
+      }
       const selectedCat = get().selectedCategory;
-      const response = await hotspotsApi.getHotspots(selectedCat, 1, 10);
+      const selectedTimeRange = get().timeRange;
+      const apiTimeRange = selectedTimeRange === 'all' ? undefined : selectedTimeRange;
+      const response = await hotspotsApi.getHotspots(selectedCat, 1, 10, apiTimeRange);
       set({
         hotspots: response.data.data,
         total: response.data.total,
@@ -264,7 +275,6 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
   refreshBlogs: async () => {
     set({ isLoading: true, error: null });
     try {
-      await blogsApi.refresh();
       const response = await blogsApi.getHotBlogs(10);
       set({
         blogs: response.data,
@@ -291,7 +301,6 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
   refreshGitHubProjects: async () => {
     set({ isLoading: true, error: null });
     try {
-      await githubApi.refresh();
       const response = await githubApi.getProjects();
       set({
         githubProjects: response.data,
@@ -318,7 +327,6 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
   refreshTechNews: async () => {
     set({ isLoading: true, error: null });
     try {
-      await techNewsApi.refresh();
       const response = await techNewsApi.getNews();
       set({
         techNews: response.data,

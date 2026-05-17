@@ -2,7 +2,11 @@ export function analyzeCredibility(hotspot, allHotspots) {
   let score = 50;
   let reasons = [];
 
-  const authoritativeSources = ['微博', '知乎', '抖音', 'B站', '人民日报', '新华社', '央视新闻'];
+  const authoritativeSources = [
+    'OpenAI Blog', 'Anthropic News', 'Google DeepMind', 'NVIDIA Blog',
+    'Microsoft AI Blog', 'Hugging Face Blog', 'GitHub Trending',
+    '微博', '知乎', '抖音', 'B站', '人民日报', '新华社', '央视新闻'
+  ];
   if (authoritativeSources.includes(hotspot.source)) {
     score += 20;
     reasons.push('来源权威');

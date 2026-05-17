@@ -125,7 +125,8 @@ export const hotspotsApi = {
   getHotspots: (category?: string, page?: number, limit?: number, timeRange?: string) =>
     api.get('/hotspots', { params: { category, page, limit, timeRange } }),
   getHotspot: (id: string) => api.get(`/hotspots/${id}`),
-  refresh: () => api.post('/hotspots/refresh'),
+  refresh: (options?: { priority?: 1 | 2 | 3 | 'all'; concurrency?: number }) =>
+    api.post('/hotspots/refresh', options || {}),
 };
 
 export const blogsApi = {

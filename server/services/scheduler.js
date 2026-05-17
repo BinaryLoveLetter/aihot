@@ -1,23 +1,19 @@
 import cron from 'node-cron';
 import { refreshHotspots } from './crawler.js';
 import { sendWechatNotification } from './wechat.js';
-import { settingsRepository, hotspotRepository, notificationRepository, dbQuery } from '../models/repository.js';
+import { settingsRepository, hotspotRepository, notificationRepository } from '../models/repository.js';
 import logger from '../utils/logger.js';
 
 let currentJob = null;
 
 async function getHotspots(settings) {
-  let sql = 'SELECT * FROM hotspots WHERE credibility >= ?';
-  const params = [settings.minCredibility];
-
   const categories = settings.categories || ['all'];
-  if (!categories.includes('all')) {
-    sql += ' AND category IN (' + categories.map(() => '?').join(',') + ')';
-    params.push(...categories);
-  }
+  const allHotspots = await hotspotRepository.getAll('all', 1000, 0);
 
-  sql += ' ORDER BY hotIndex DESC LIMIT 20';
-  return await dbQuery(sql, params);
+  return allHotspots
+    .filter((hotspot) => hotspot.credibility >= settings.minCredibility)
+    .filter((hotspot) => categories.includes('all') || categories.includes(hotspot.category))
+    .slice(0, 20);
 }
 
 async function doPush() {
@@ -30,7 +26,7 @@ async function doPush() {
       return;
     }
 
-    await refreshHotspots();
+    await refreshHotspots({ priority: 1, concurrency: 4 });
     const hotspots = await getHotspots(settings);
 
     if (hotspots.length === 0) {
@@ -76,13 +72,16 @@ export async function initScheduler() {
   logger.info('初始化定时任务...');
 
   const settings = await settingsRepository.get();
-  await refreshHotspots();
+
+  // Initial refresh: core sources only
+  await refreshHotspots({ priority: 1, concurrency: 4 });
 
   startJob(settings);
 
+  // Hourly cron: refresh core sources only, to keep within free-tier limits
   cron.schedule('0 * * * *', async () => {
-    logger.info('执行整点热点刷新...');
-    await refreshHotspots();
+    logger.info('执行整点热点刷新 (核心数据源)...');
+    await refreshHotspots({ priority: 1, concurrency: 4 });
   });
 }
 

@@ -1,19 +1,48 @@
 import db from './memory-db.js';
 
+const MAX_HOTSPOTS = 500;
+const MAX_AGE_DAYS = 7;
+
+function cleanupHotspots(hotspots) {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - MAX_AGE_DAYS);
+  const cutoffStr = cutoff.toISOString();
+
+  let cleaned = hotspots.filter(h => {
+    const t = h.updatedAt || h.time;
+    return t && t >= cutoffStr;
+  });
+
+  cleaned.sort((a, b) => {
+    const aIdx = a.hotIndex || 0;
+    const bIdx = b.hotIndex || 0;
+    if (bIdx !== aIdx) return bIdx - aIdx;
+    const aTime = a.updatedAt || a.time || '';
+    const bTime = b.updatedAt || b.time || '';
+    return bTime.localeCompare(aTime);
+  });
+
+  if (cleaned.length > MAX_HOTSPOTS) {
+    cleaned = cleaned.slice(0, MAX_HOTSPOTS);
+  }
+
+  return cleaned;
+}
+
 export const dbQuery = (sql, params = []) => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     resolve([]);
   });
 };
 
 export const dbGet = (sql, params = []) => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     resolve(null);
   });
 };
 
 export const dbRun = (sql, params = []) => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     resolve({ lastID: 1, changes: 1 });
   });
 };
@@ -35,6 +64,20 @@ export const hotspotRepository = {
     return hotspots.slice(offset, offset + limit);
   },
 
+  async count(category, startTime = null) {
+    let hotspots = [...db.getHotspots()];
+
+    if (category && category !== 'all') {
+      hotspots = hotspots.filter(h => h.category === category);
+    }
+
+    if (startTime) {
+      hotspots = hotspots.filter(h => new Date(h.time) >= new Date(startTime));
+    }
+
+    return hotspots.length;
+  },
+
   async getById(id) {
     return db.getHotspots().find(h => h.id === id) || null;
   },
@@ -47,9 +90,24 @@ export const hotspotRepository = {
 
   async insertMany(hotspots) {
     const existing = db.getHotspots();
-    const newMap = new Map(existing.map(h => [h.id, h]));
-    hotspots.forEach(h => newMap.set(h.id, h));
-    db.setHotspots([...newMap.values()]);
+    const map = new Map();
+
+    for (const item of existing) {
+      map.set(item.id, item);
+    }
+
+    for (const item of hotspots) {
+      const old = map.get(item.id);
+      map.set(item.id, {
+        ...old,
+        ...item,
+        firstSeenAt: old?.firstSeenAt || item.time,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    const merged = cleanupHotspots([...map.values()]);
+    db.setHotspots(merged);
   },
 
   async getLastUpdate() {
@@ -95,9 +153,19 @@ export const blogPostRepository = {
 
   async insertMany(posts) {
     const existing = db.getBlogPosts();
-    const newMap = new Map(existing.map(p => [p.id, p]));
-    posts.forEach(p => newMap.set(p.id, p));
-    db.setBlogPosts([...newMap.values()]);
+    const map = new Map(existing.map(p => [p.id, p]));
+
+    for (const post of posts) {
+      const old = map.get(post.id);
+      map.set(post.id, {
+        ...old,
+        ...post,
+        firstSeenAt: old?.firstSeenAt || post.time,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    db.setBlogPosts([...map.values()]);
   },
 
   async getHotList(limit = 10) {
@@ -114,9 +182,19 @@ export const githubRepository = {
 
   async insertMany(projects) {
     const existing = db.getGithubProjects();
-    const newMap = new Map(existing.map(p => [p.id, p]));
-    projects.forEach(p => newMap.set(p.id, p));
-    db.setGithubProjects([...newMap.values()]);
+    const map = new Map(existing.map(p => [p.id, p]));
+
+    for (const project of projects) {
+      const old = map.get(project.id);
+      map.set(project.id, {
+        ...old,
+        ...project,
+        firstSeenAt: old?.firstSeenAt || project.time,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    db.setGithubProjects([...map.values()]);
   }
 };
 
@@ -127,9 +205,19 @@ export const techNewsRepository = {
 
   async insertMany(news) {
     const existing = db.getTechNews();
-    const newMap = new Map(existing.map(n => [n.id, n]));
-    news.forEach(n => newMap.set(n.id, n));
-    db.setTechNews([...newMap.values()]);
+    const map = new Map(existing.map(n => [n.id, n]));
+
+    for (const item of news) {
+      const old = map.get(item.id);
+      map.set(item.id, {
+        ...old,
+        ...item,
+        firstSeenAt: old?.firstSeenAt || item.time,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    db.setTechNews([...map.values()]);
   }
 };
 
