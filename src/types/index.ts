@@ -105,6 +105,7 @@ export interface HotspotResponse {
   data: Hotspot[];
   total: number;
   page: number;
+  lastUpdate?: string | { id?: number; time?: string };
 }
 
 export interface Category {

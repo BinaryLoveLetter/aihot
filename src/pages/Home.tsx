@@ -45,6 +45,9 @@ export const Home = () => {
     if (!timeStr) return '从未更新';
     try {
       const date = new Date(timeStr);
+      if (Number.isNaN(date.getTime())) {
+        return '更新时间未知';
+      }
       return date.toLocaleString('zh-CN', {
         month: 'short',
         day: 'numeric',

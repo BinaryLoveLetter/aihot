@@ -65,6 +65,38 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
 
 // 从本地存储恢复状态
 const savedSelectedCategory = storage.get<string>('selectedCategory', 'all');
+const legacyCategoryMap: Record<string, string> = {
+  'ai-all': 'ai',
+  'ai-agent': 'ai',
+  'ai-model': 'ai',
+  'ai-product': 'product',
+  'ai-open': 'code',
+  'ai-paper': 'research',
+  'ai-tutorial': 'ai',
+  'ai-industry': 'tech',
+  'ai-view': 'ai',
+  'ai-image': 'ai',
+  'ai-video': 'ai',
+  'ai-audio': 'ai',
+  'ai-code': 'code',
+  'ai-robot': 'ai'
+};
+
+const normalizeCategory = (category?: string) => {
+  if (!category || category === 'all') return 'all';
+  return legacyCategoryMap[category] || category;
+};
+
+const normalizeLastUpdate = (value: unknown): string | null => {
+  if (!value) return null;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object' && 'time' in value) {
+    const time = (value as { time?: unknown }).time;
+    return typeof time === 'string' ? time : null;
+  }
+  return null;
+};
+
 const savedTimeRange = storage.get<'all' | 'today' | 'week' | 'month'>('timeRange', 'all');
 
 export const useHotspotStore = create<HotspotStore>((set, get) => ({
@@ -89,7 +121,7 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
   fetchHotspots: async (category, page = 1, timeRange) => {
     set({ isLoading: true, error: null });
     try {
-      const selectedCat = category || get().selectedCategory;
+      const selectedCat = normalizeCategory(category || get().selectedCategory);
       const selectedTimeRange = timeRange || get().timeRange;
       const apiTimeRange = selectedTimeRange === 'all' ? undefined : selectedTimeRange;
       const response = await hotspotsApi.getHotspots(selectedCat, page, 10, apiTimeRange);
@@ -97,7 +129,7 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
         hotspots: response.data.data,
         total: response.data.total,
         page: response.data.page,
-        lastUpdate: response.data.lastUpdate,
+        lastUpdate: normalizeLastUpdate(response.data.lastUpdate),
         isLoading: false
       });
     } catch (err) {
@@ -136,15 +168,25 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
     set({ error: null });
     try {
       const response = await categoriesApi.getCategories();
-      set({ categories: response.data });
+      const categories = response.data;
+      const selectedCategory = normalizeCategory(get().selectedCategory);
+      const hasSelectedCategory = categories.some((category: Category) => category.id === selectedCategory);
+      const nextSelectedCategory = hasSelectedCategory ? selectedCategory : 'all';
+
+      set({
+        categories,
+        selectedCategory: nextSelectedCategory
+      });
+      storage.set('selectedCategory', nextSelectedCategory);
     } catch (err) {
       set({ error: getErrorMessage(err, '获取分类失败') });
     }
   },
 
   setSelectedCategory: (category) => {
-    set({ selectedCategory: category });
-    storage.set('selectedCategory', category);
+    const normalizedCategory = normalizeCategory(category);
+    set({ selectedCategory: normalizedCategory });
+    storage.set('selectedCategory', normalizedCategory);
   },
 
   setTimeRange: (timeRange) => {
@@ -177,14 +219,14 @@ export const useHotspotStore = create<HotspotStore>((set, get) => ({
           throw refreshErr;
         }
       }
-      const selectedCat = get().selectedCategory;
+      const selectedCat = normalizeCategory(get().selectedCategory);
       const selectedTimeRange = get().timeRange;
       const apiTimeRange = selectedTimeRange === 'all' ? undefined : selectedTimeRange;
       const response = await hotspotsApi.getHotspots(selectedCat, 1, 10, apiTimeRange);
       set({
         hotspots: response.data.data,
         total: response.data.total,
-        lastUpdate: response.data.lastUpdate,
+        lastUpdate: normalizeLastUpdate(response.data.lastUpdate),
         isLoading: false
       });
     } catch (err) {
