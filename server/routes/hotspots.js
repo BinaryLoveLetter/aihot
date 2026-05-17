@@ -2,20 +2,9 @@ import express from 'express';
 import { refreshHotspots } from '../services/crawler.js';
 import { hotspotRepository } from '../models/repository.js';
 import { validatePagination } from '../middleware/validator.js';
+import { requireAdminAuth } from '../middleware/adminAuth.js';
 
 const router = express.Router();
-
-function requireRefreshAuth(req, res, next) {
-  const secret = process.env.REFRESH_SECRET;
-  if (!secret) {
-    return next();
-  }
-  const auth = req.headers.authorization;
-  if (!auth || auth !== `Bearer ${secret}`) {
-    return res.status(401).json({ error: '未授权，需要有效的 REFRESH_SECRET' });
-  }
-  next();
-}
 
 router.get('/', validatePagination, async (req, res) => {
   try {
@@ -60,7 +49,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/refresh', requireRefreshAuth, async (req, res) => {
+router.post('/refresh', requireAdminAuth, async (req, res) => {
   try {
     const { priority, concurrency } = req.body;
     const opts = {};

@@ -14,6 +14,7 @@ export const KeyboardShortcuts = () => {
   const navigate = useNavigate();
   const [showHelp, setShowHelp] = useState(false);
   const refreshHotspots = useHotspotStore(state => state.refreshHotspots);
+  const isAdminView = import.meta.env.DEV || import.meta.env.VITE_ENABLE_ADMIN_SETTINGS === 'true';
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -66,11 +67,15 @@ export const KeyboardShortcuts = () => {
           break;
         case 'r':
           e.preventDefault();
-          refreshHotspots();
+          if (isAdminView) {
+            refreshHotspots();
+          }
           break;
         case 'n':
           e.preventDefault();
-          navigate('/notifications');
+          if (isAdminView) {
+            navigate('/notifications');
+          }
           break;
         case 'escape':
           if (showHelp) {
@@ -82,7 +87,7 @@ export const KeyboardShortcuts = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate, refreshHotspots, showHelp]);
+  }, [navigate, refreshHotspots, showHelp, isAdminView]);
 
   const shortcuts: Shortcut[] = [
     {
@@ -115,16 +120,18 @@ export const KeyboardShortcuts = () => {
       description: '前往技术新闻',
       icon: <Newspaper className="w-4 h-4" />
     },
-    {
-      keys: ['R'],
-      description: '刷新数据',
-      icon: null
-    },
-    {
-      keys: ['N'],
-      description: '查看通知',
-      icon: <Bell className="w-4 h-4" />
-    },
+    ...(isAdminView ? [
+      {
+        keys: ['R'],
+        description: '刷新数据',
+        icon: null
+      },
+      {
+        keys: ['N'],
+        description: '查看通知',
+        icon: <Bell className="w-4 h-4" />
+      }
+    ] : []),
     {
       keys: ['Esc'],
       description: '关闭帮助',

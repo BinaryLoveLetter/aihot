@@ -8,6 +8,7 @@ export const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const isAdminView = import.meta.env.DEV || import.meta.env.VITE_ENABLE_ADMIN_SETTINGS === 'true';
 
   const handleSearch = () => {
     if (keyword.trim()) {
@@ -104,6 +105,7 @@ export const Header = () => {
             <ThemeToggle />
 
             {/* Actions */}
+            {isAdminView && (
             <div className="flex items-center gap-1">
               <button
                 onClick={() => handleNavigate('/notifications')}
@@ -113,6 +115,7 @@ export const Header = () => {
                 <Bell className="w-5 h-5" />
               </button>
             </div>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -185,6 +188,7 @@ export const Header = () => {
             {/* Mobile Actions */}
             <div className="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-gray-700">
               <ThemeToggle />
+              {isAdminView && (
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => handleNavigate('/notifications')}
@@ -194,6 +198,7 @@ export const Header = () => {
                   <Bell className="w-5 h-5" />
                 </button>
               </div>
+              )}
             </div>
           </div>
         )}

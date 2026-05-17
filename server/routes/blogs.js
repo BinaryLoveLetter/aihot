@@ -2,6 +2,7 @@ import express from 'express';
 import { refreshBlogPosts } from '../services/crawler.js';
 import { blogPostRepository } from '../models/repository.js';
 import { validatePagination } from '../middleware/validator.js';
+import { requireAdminAuth } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -48,7 +49,7 @@ router.get('/hot/list', async (req, res) => {
   }
 });
 
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', requireAdminAuth, async (req, res) => {
   try {
     const posts = await refreshBlogPosts();
     res.json({ success: true, data: posts });

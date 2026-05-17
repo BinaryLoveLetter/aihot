@@ -1,5 +1,6 @@
 import express from 'express';
 import { githubRepository } from '../models/repository.js';
+import { requireAdminAuth } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -12,7 +13,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', requireAdminAuth, async (req, res) => {
   try {
     res.json({ success: true, data: [] });
   } catch (error) {

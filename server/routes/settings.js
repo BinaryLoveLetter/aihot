@@ -3,10 +3,11 @@ import { testWechatWebhook } from '../services/wechat.js';
 import { restartJob, testPush } from '../services/scheduler.js';
 import { settingsRepository } from '../models/repository.js';
 import { validateSettings } from '../middleware/validator.js';
+import { requireAdminAuth } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
-router.get('/', async (req, res) => {
+router.get('/', requireAdminAuth, async (req, res) => {
   try {
     const settings = await settingsRepository.get();
     res.json(settings);
@@ -15,7 +16,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.put('/', validateSettings, async (req, res) => {
+router.put('/', requireAdminAuth, validateSettings, async (req, res) => {
   try {
     const settings = req.body;
     await settingsRepository.update(settings);
@@ -26,7 +27,7 @@ router.put('/', validateSettings, async (req, res) => {
   }
 });
 
-router.post('/wechat/test', async (req, res) => {
+router.post('/wechat/test', requireAdminAuth, async (req, res) => {
   const { webhook } = req.body;
 
   if (!webhook) {
@@ -38,7 +39,7 @@ router.post('/wechat/test', async (req, res) => {
   res.json({ success });
 });
 
-router.post('/push/test', async (req, res) => {
+router.post('/push/test', requireAdminAuth, async (req, res) => {
   try {
     await testPush();
     res.json({ success: true });
