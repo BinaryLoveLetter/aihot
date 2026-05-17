@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: aihot-api
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_TIMEOUT
+        value: "10000"
