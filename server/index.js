@@ -47,7 +47,11 @@ app.use('/api/github', githubRouter);
 app.use('/api/technews', techNewsRouter);
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    storage: process.env.USE_SUPABASE === 'true' ? 'supabase' : 'memory'
+  });
 });
 
 app.get('/api/docs', (req, res) => {
@@ -97,9 +101,14 @@ app.get('/api/docs/ui', (req, res) => {
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(PORT, async () => {
-  logger.info(`服务器启动成功，运行在 http://localhost:${PORT}`);
-  logger.info(`API 文档地址: http://localhost:${PORT}/api/docs/ui`);
-  await initScheduler();
-  logger.info('定时任务调度器已启动');
+app.listen(PORT, () => {
+  logger.info(`Server started at http://localhost:${PORT}`);
+  logger.info(`API docs: http://localhost:${PORT}/api/docs/ui`);
+  initScheduler()
+    .then(() => {
+      logger.info('Scheduler started');
+    })
+    .catch((error) => {
+      logger.error('Scheduler startup failed, API still available', error);
+    });
 });
