@@ -1,7 +1,13 @@
 import db from './memory-db.js';
+import {
+  supabaseHotspotRepository,
+  supabaseNotificationRepository,
+  supabaseSettingsRepository
+} from './supabase-db.js';
 
 const MAX_HOTSPOTS = 500;
 const MAX_AGE_DAYS = 7;
+const useSupabase = process.env.USE_SUPABASE === 'true';
 
 function cleanupHotspots(hotspots) {
   const cutoff = new Date();
@@ -47,7 +53,7 @@ export const dbRun = (sql, params = []) => {
   });
 };
 
-export const hotspotRepository = {
+const memoryHotspotRepository = {
   async getAll(category, limit = 20, offset = 0, startTime = null) {
     let hotspots = [...db.getHotspots()];
 
@@ -115,7 +121,9 @@ export const hotspotRepository = {
   }
 };
 
-export const settingsRepository = {
+export const hotspotRepository = useSupabase ? supabaseHotspotRepository : memoryHotspotRepository;
+
+const memorySettingsRepository = {
   async get() {
     return db.getUserSettings();
   },
@@ -125,7 +133,9 @@ export const settingsRepository = {
   }
 };
 
-export const notificationRepository = {
+export const settingsRepository = useSupabase ? supabaseSettingsRepository : memorySettingsRepository;
+
+const memoryNotificationRepository = {
   async getAll() {
     return db.getNotifications();
   },
@@ -134,6 +144,8 @@ export const notificationRepository = {
     db.addNotification(notification);
   }
 };
+
+export const notificationRepository = useSupabase ? supabaseNotificationRepository : memoryNotificationRepository;
 
 export const blogPostRepository = {
   async getAll(category, limit = 20, offset = 0) {
